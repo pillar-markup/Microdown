@@ -16,7 +16,6 @@ As soon as they are not used I do not analyse them.
 My main API to integrate with the ReportWriter is the method `checkProject:`
 I support the following API to be able to chained over a report writer:
 - result/results:
-- reportWriter:
 
 
 # Potential enhancements

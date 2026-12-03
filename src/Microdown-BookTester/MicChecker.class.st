@@ -140,18 +140,6 @@ MicChecker >> isOkay [
 	^ results isEmpty
 ]
 
-{ #category : 'accessing' }
-MicChecker >> reportWriter [
-
-	^ reportWriter
-]
-
-{ #category : 'accessing' }
-MicChecker >> reportWriter: anObject [
-
-	reportWriter := anObject
-]
-
 { #category : 'as yet unclassified' }
 MicChecker >> resultHeaderStrings [
     ^ #()
