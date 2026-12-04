@@ -53,7 +53,7 @@ MicExportCanvas >> flush [
 	stream flush
 ]
 
-{ #category : 'writing text' }
+{ #category : 'initialization' }
 MicExportCanvas >> initialize [
 
 	super initialize.
