@@ -20,8 +20,3 @@ MicTextBlock >> substring: aBody [
 	self deprecated: 'Just use bodystring:' transformWith: '`@rec substring: `@arg' -> '`@rec bodystring: `@arg'.
 	^ bodyString 
 ]
-
-{ #category : 'accessing' }
-MicTextBlock >> text [
-	^ bodyString 
-]
