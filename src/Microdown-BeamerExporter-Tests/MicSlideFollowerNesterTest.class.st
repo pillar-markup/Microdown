@@ -7,6 +7,22 @@ Class {
 }
 
 { #category : 'tests' }
+MicSlideFollowerNesterTest >> testElementsBeforeFirstSlideStayInDocument [
+
+	| doc |
+	doc := MicrodownParser new parse: 'Intro
+
+<!slide|title=Level 1 - A!>
+
+## Level 2 - A
+'.
+	MicSlideFollowerNester new treatElements: doc children.
+	self assert: doc children size equals: 2.
+	self assert: doc children first class equals: MicParagraphBlock.
+	self assert: doc children second children size equals: 1
+]
+
+{ #category : 'tests' }
 MicSlideFollowerNesterTest >> testShouldContainFollowingElement [
 
 	| doc nester |

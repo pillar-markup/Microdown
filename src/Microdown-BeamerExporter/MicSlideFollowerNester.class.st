@@ -54,12 +54,15 @@ MicSlideFollowerNester >> initialize [
 
 { #category : 'acting' }
 MicSlideFollowerNester >> storePastElements [
-	"the past elements are now children of the current slide."
-	
-	currentSlide ifNotNil: [ 
-		currentSlide children: currentFollowers.
-		currentFollowers do: [ :each | currentSlide parent removeChild: each ].
-		currentFollowers := OrderedCollection new ]
+	"the past elements are now children of the current slide.
+	The elements seen before the first slide belong to no slide: they stay where they are."
+
+	currentSlide ifNil: [
+			currentFollowers := OrderedCollection new.
+			^ self ].
+	currentSlide children: currentFollowers.
+	currentFollowers do: [ :each | currentSlide parent removeChild: each ].
+	currentFollowers := OrderedCollection new
 ]
 
 { #category : 'acting' }
