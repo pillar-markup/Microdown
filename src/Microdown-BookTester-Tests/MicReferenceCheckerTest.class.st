@@ -479,42 +479,6 @@ Just a reference See *@ancS1@*  ' ].
 
 ]
 
-{ #category : 'skipped for now' }
-MicReferenceCheckerTest >> testDuplicatedAnchorDir [
-
-	| file1 file2 visitor   |
-	self skip.
-	dir := (FileSystem workingDirectory / 'myDirectory') asFileReference.
-   dir ensureCreateDirectory.
-	
-	file1 := (FileSystem workingDirectory / 'myDirectory' / 'file1.txt') asFileReference.
-	file1 writeStreamDo: [ :stream | stream nextPutAll: '# Section 
-@anchorSection0
-
-# Section 1
-@anchorSection1
-
-
-' ] .
-	file1 ensureCreateFile .
-	
-	file2 := (FileSystem workingDirectory / 'myDirectory' / 'file2.txt') asFileReference.
-	file2 writeStreamDo: [ :stream | stream nextPutAll: '# Section 
-@anchorSection3
-
-# Section 4
-@anchorSection1
-
-
-'] .
-   file2 ensureCreateFile . 
-
-	visitor := MicReferenceChecker new.
-
-	self deny: ( visitor checkDirectory: dir ) 
-	
-]
-
 { #category : 'tests - directory api' }
 MicReferenceCheckerTest >> testDuplicatedAnchorInDifferentFilesOfTheSameDir [
 
@@ -805,80 +769,6 @@ MicReferenceCheckerTest >> testRefersToUnkAncS1 [
 	self assert: visitor results first inFile fullName equals: '/fileRefAncS1.md'.
 ]
 
-{ #category : 'tests - duplicated' }
-MicReferenceCheckerTest >> testReportingSTONFormatDuplicatedAnchors [
-
-	| defAncS0TripleAncS1RefAncS1AncS0 checker |
-	self skip.
-	defAncS0TripleAncS1RefAncS1AncS0 := self defAncS0TripleAncS1RefAncS1AncS0.
-	checker := MicReferenceChecker new.
-	checker checkList: { defAncS0TripleAncS1RefAncS1AncS0 }.
-	
-	self assert: checker reportSTONFormat equals: '[''type'':''DuplicatedAnchor'',[''ancS1'':''/myDirectory/defAncS0TripleAncS1RefAncS1AncS0.md'',''ancS1'':''/myDirectory/defAncS0TripleAncS1RefAncS1AncS0.md'']]'
-	
-	
-]
-
-{ #category : 'tests - duplicated' }
-MicReferenceCheckerTest >> testReportingSTONFormatDuplicatedFigure [
-
-	| checker |
-		self skip.
-	self fileRefAncS1.
-	checker := MicReferenceChecker new.
-	checker rootDirectory: dir. 
-	checker checkProject: refAncS1.
-	
-	self assert: checker reportSTONFormat equals: '[''type'':''UndefinedAnchor'',[''ancS1'':''/fileRefAncS1.md'']]'
-]
-
-{ #category : 'tests - duplicated' }
-MicReferenceCheckerTest >> testReportingSTONFormatUnknownAnchorDir [
-	
-	| checker |
-		self skip.
-	self fileRefAncS1.
-	checker := MicReferenceChecker new.
-	checker rootDirectory: dir. 
-	checker checkProject: refAncS1.
-	
-	self assert: checker reportSTONFormat equals: '[''type'':''UndefinedAnchor'',[''ancS1'':''/fileRefAncS1.md'']]'
-	
-]
-
-{ #category : 'skipped for now' }
-MicReferenceCheckerTest >> testReportingUnknownAnchorDir [
-
-	| file1 file2 visitor |
-	self skip.
-	dir := (FileSystem workingDirectory / 'myDirectory') asFileReference.
-   dir ensureCreateDirectory.
-	
-	file1 := (FileSystem workingDirectory / 'myDirectory' / 'file1.txt') asFileReference.
-	file1 writeStreamDo: [ :stream | stream nextPutAll: '# Section 
-@anchorSection0
-
-# Section 1
-@anchorSection1
-
-
-' ].
-	file1 ensureCreateFile.
-	
-	file2 := (FileSystem workingDirectory / 'myDirectory' / 'file2.txt') asFileReference.
-	file2 writeStreamDo: [ :stream | stream nextPutAll: ' See *@anchorSection1@* and *@anchorSection2@*'].
-   file2 ensureCreateFile. 
-
-	visitor := MicReferenceChecker new.
-
-	self deny: (visitor checkDirectory: dir).
-	
-	file1 ensureDelete.
-   file2 ensureDelete.
-   dir ensureDelete 
-	
-]
-
 { #category : 'tests - undefined files' }
 MicReferenceCheckerTest >> testUndefinedInputFilesAreMentionedInResult [
 
@@ -905,6 +795,29 @@ MicReferenceCheckerTest >> testUndefinedInputFilesAreMentionedInResult [
 				}  includes: each)
 			]
 
+]
+
+{ #category : 'tests - directory api' }
+MicReferenceCheckerTest >> testUnknownAnchorInDifferentFilesOfTheSameDir [
+
+	| file1 file2 checker |
+	file1 := dir / 'file1.md'.
+	file1 writeStreamDo: [ :stream |
+			stream nextPutAll: '# Section
+@ancS0
+
+# Section 1
+@ancS1
+' ].
+	file2 := dir / 'file2.md'.
+	file2 writeStreamDo: [ :stream | stream nextPutAll: 'See *@ancS1@* and *@ancS2@*' ].
+
+	checker := MicReferenceChecker new.
+	checker checkDirectory: dir.
+
+	self deny: checker isOkay.
+	self assert: checker results size equals: 1.
+	self assert: checker results first class equals: MicReferenceToUnexistingAnchorResult
 ]
 
 { #category : 'tests - single file' }
