@@ -18,7 +18,8 @@ Class {
 	#superclass : 'MicAbstractMicrodownTextualBuilder',
 	#instVars : [
 		'prefixStack',
-		'currentLevel'
+		'currentLevel',
+		'listIndents'
 	],
 	#category : 'Microdown-Parser',
 	#package : 'Microdown',
@@ -173,6 +174,20 @@ MicMicrodownTextualBuilder >> comment: aText [
 	
 ]
 
+{ #category : 'element - list' }
+MicMicrodownTextualBuilder >> currentListIndent [
+	"The spaces before the marker of the items of the list being written"
+
+	^ listIndents last key
+]
+
+{ #category : 'element - list' }
+MicMicrodownTextualBuilder >> currentMarker [
+	"The marker of the items of the list being written"
+
+	^ listIndents last value
+]
+
 { #category : 'element - environment' }
 MicMicrodownTextualBuilder >> environment: aName arguments: aCol [
 	self raw: EnvironmentOpeningBlockMarkup.
@@ -286,11 +301,12 @@ MicMicrodownTextualBuilder >> horizontalLine [
 
 { #category : 'initialization' }
 MicMicrodownTextualBuilder >> initialize [
+
 	super initialize.
 	lastIsNewLine := true.
 	prefixStack := OrderedCollection new.
 	currentLevel := -1.
-	
+	listIndents := OrderedCollection new
 ]
 
 { #category : 'element - annotated' }
@@ -328,9 +344,9 @@ MicMicrodownTextualBuilder >> italic: aBlock [
 { #category : 'element - list' }
 MicMicrodownTextualBuilder >> item: aBlock [
 
-	self raw: (self startOfUnorderedListForLevel: currentLevel).
+	self raw: self currentListIndent , self currentMarker.
 	aBlock value.
-	self potentialNewLine.
+	self potentialNewLine
 ]
 
 { #category : 'element - list' }
@@ -351,6 +367,20 @@ MicMicrodownTextualBuilder >> lines: aString [
 			ifTrue: [ self nextPutAll: line ]
 			ifFalse: [ self line: line ]
 	 ]
+]
+
+{ #category : 'element - list' }
+MicMicrodownTextualBuilder >> listDuring: aBlockClosure marker: aMarker [
+	"Write the items of a list (in aBlockClosure) whose items start with aMarker. A nested list is indented by the width of the marker of the item it is in (3 for '1. ', 2 for '- '), else Microdown would not read it as nested."
+
+	self potentialNewLine.
+	listIndents addLast: (listIndents
+			 ifEmpty: [ '' ]
+			 ifNotEmpty: [ self currentListIndent , (String new: self currentMarker size withAll: Character space) ]) -> aMarker.
+	currentLevel := currentLevel + 1.
+	aBlockClosure ensure: [
+			currentLevel := currentLevel - 1.
+			listIndents removeLast ]
 ]
 
 { #category : 'element - format' }
@@ -442,9 +472,9 @@ MicMicrodownTextualBuilder >> nextPutAllLines: aString [
 { #category : 'element - list' }
 MicMicrodownTextualBuilder >> orderedItem: aBlock [
 
-	self raw: (self startOfOrderedListForLevel: currentLevel).
+	self raw: self currentListIndent , self currentMarker.
 	aBlock value.
-	self potentialNewLine.
+	self potentialNewLine
 ]
 
 { #category : 'element - list' }
@@ -458,19 +488,10 @@ MicMicrodownTextualBuilder >> orderedItem: aBlock startingAt: aNumber [
 { #category : 'element - list' }
 MicMicrodownTextualBuilder >> orderedListDuring: aBlockClosure [
 	"For list we do not emit empty line at the end because we do not want to force the creation of a paragraph 
-	in the middle of nested list. And from a builder point of view this is difficult to know it."
-	currentLevel := currentLevel + 1.
-	aBlockClosure value.
-	currentLevel := currentLevel - 1.
-	"for now we do not care to generate 
-	1. 
-	2.
-	
-	but 
-	1. 
-	1.
-	because this is the same"
-		
+	in the middle of nested list. And from a builder point of view this is difficult to know it.
+	We write 1. for every item: Microdown numbers them."
+
+	self listDuring: aBlockClosure marker: (self startOfOrderedListForLevel: 0)
 ]
 
 { #category : 'element - paragraph' }
@@ -670,11 +691,8 @@ MicMicrodownTextualBuilder >> textWithBracket: aString [
 MicMicrodownTextualBuilder >> unorderedListDuring: aBlockClosure [
 	"For list we do not emit empty line at the end because we do not want to force the creation of a paragraph 
 	in the middle of nested list. And from a builder point of view this is difficult to know it."
-	
-	self potentialNewLine.
-	currentLevel := currentLevel + 1.
-	aBlockClosure value.
-	currentLevel := currentLevel - 1.
+
+	self listDuring: aBlockClosure marker: (self startOfUnorderedListForLevel: 0)
 ]
 
 { #category : 'ugly line handling' }

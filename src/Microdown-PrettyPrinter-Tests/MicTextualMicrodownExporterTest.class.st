@@ -434,30 +434,6 @@ MicTextualMicrodownExporterTest >> testOrderedList [
 MicTextualMicrodownExporterTest >> testOrderedListNestedWithUnordered [
 
 	| mic |
-	self skip. 
-	"There is a bug for sure.
-	We do not get the right dom"	
-	mic := parser parse: 
-'1. item 1
-  - item 11
-  - item 12
-1. item 2
-'.
-	self assert: (mic accept: visitor) contents equals: '
-1. item 1
-  - item 11
-  - item 12
-1. item 2
-'
-]
-
-{ #category : 'tests - list nested' }
-MicTextualMicrodownExporterTest >> testOrderedListNestedWithUnordered2 [
-
-	| mic |
-	self skip. 
-	"There is a bug for sure.
-	We do not get the right dom"
 	mic := parser parse: 
 '1. item 1
    - sublevel item 1
@@ -632,21 +608,18 @@ MicTextualMicrodownExporterTest >> testTaskListSurvivesExport [
 MicTextualMicrodownExporterTest >> testTwoNestedOrderedLists [
 
 	| mic |
-	self skip. 
-	"There is a bug for sure.
-	We do not get the right dom"
-	
 	mic := parser parse: 
 '1. item 1
-  1. item 1.1
-  1. item 1.2
+   1. item 1.1
+   1. item 1.2
 1. item 2'.
 	self assert: mic children size equals: 1.
+	self assert: mic children first children size equals: 2.
 
 	self assert: (mic accept: visitor) contents equals: '
 1. item 1
-  1. item 1.1
-  1. item 1.2
+   1. item 1.1
+   1. item 1.2
 1. item 2
 '
 ]
@@ -686,9 +659,6 @@ MicTextualMicrodownExporterTest >> testUnorderedList [
 MicTextualMicrodownExporterTest >> testUnorderedListNestedWithOrdered [
 
 	| mic |
-	self skip. 
-	"There is a bug for sure.
-	We do not get the right dom"
 	mic := parser parse: 
 '- item 1
   1. item 1.1
