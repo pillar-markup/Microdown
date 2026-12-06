@@ -14,13 +14,21 @@ BaselineOfMicrodown >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
-			self
-				xmlParserHtml: spec;
-				mustache: spec.
+			
+		spec
+			baseline: 'XMLParserHTML'
+			with: [ 
+				spec
+					loads: #('Core');
+					repository: 'github://pharo-contributions/XML-XMLParserHTML' ].
+			
+		spec baseline: 'Mustache' with: [
+		spec
+			repository: 'github://noha/mustache:v1.4';
+			loads: #( 'Core' 'Tests' ) ].
 
-			spec preLoadDoIt: #preload:package:.
-
-			spec postLoadDoIt: #postload:package:.
+		spec preLoadDoIt: #preload:package:.
+		spec postLoadDoIt: #postload:package:.
 
 			spec
 				package: 'Microdown';
@@ -70,15 +78,6 @@ BaselineOfMicrodown >> baseline: spec [
 ]
 
 { #category : 'baselines' }
-BaselineOfMicrodown >> mustache: spec [
-
-	spec baseline: 'Mustache' with: [
-		spec
-			repository: 'github://noha/mustache:v1.4/repository';
-			loads: #( 'Core' 'Tests' ) ]
-]
-
-{ #category : 'baselines' }
 BaselineOfMicrodown >> postload: loader package: packageSpec [
 
 	"If it is absent it's because we are in the Pharo bootstrap"
@@ -107,7 +106,7 @@ BaselineOfMicrodown >> preload: loader package: packageSpec [
 	| packagesToUnload |
 
 	self flag: 'This is necessary to not break the bootstrapping. Microdown makes a cleaning of classes and as Microdown is loaded in the image it can cause conflits.'.
-	self flag: 'We do not access the class SystemBuildInfo directly because it is only present in Pharo 13 but Microdown works on different Pharo versions. We can simplifly this when Pharo 13 will be the minimal supported version.'.
+	self flag: 'We do not access the class SystemBuildInfo directly because it is only present in Pharo 13 but Microdown works on different Pharo versions. We can simplify this when Pharo 13 will be the minimal supported version.'.
 	self class environment at: #SystemBuildInfo ifPresent: [ :info | info 
 			current isBuildFinished ifFalse: [ ^ self ]. ].
 
@@ -122,15 +121,4 @@ BaselineOfMicrodown >> preload: loader package: packageSpec [
 		"these two are not managed by the microdown repo but the documentation. We should rename them in the future to avoid confusion"
 
 		packagesToUnload do: [ :each | ((iceRepositoryClass repositoryNamed: 'Microdown') packageNamed: each) unload ] ]
-]
-
-{ #category : 'external projects' }
-BaselineOfMicrodown >> xmlParserHtml: spec [
-
-	spec
-		baseline: 'XMLParserHTML'
-		with: [ 
-			spec
-				loads: #('Core');
-				repository: 'github://pharo-contributions/XML-XMLParserHTML/src' ]
 ]
