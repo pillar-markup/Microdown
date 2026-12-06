@@ -7,6 +7,25 @@ Class {
 }
 
 { #category : 'tests' }
+MicMicrodownTopLevelHeaderToSlideTest >> testMetaDataStaysOutOfFirstSlide [
+
+	| doc |
+	doc := MicrodownParser new parse: '{
+	"title":"Essence of Dispatch"
+}
+
+# Slide title
+
+- item 1
+'.
+	MicMicrodownTopLevelHeaderToSlide new start: doc.
+	self assert: (doc children collect: [ :each | each class ] as: Array) equals: {
+			MicMetaDataBlock.
+			MicSlideBlock }.
+	self assert: (doc children second children collect: [ :each | each class ] as: Array) equals: { MicUnorderedListBlock }
+]
+
+{ #category : 'tests' }
 MicMicrodownTopLevelHeaderToSlideTest >> testSectionLevelOneIsMapToSlide [
 
 	| doc slide |
@@ -97,4 +116,21 @@ MicMicrodownTopLevelHeaderToSlideTest >> testSlideShouldContainFollowingElement 
 		a child of SlideBlock"
 	self assert: doc children second children size equals: 3.
 	
+]
+
+{ #category : 'tests' }
+MicMicrodownTopLevelHeaderToSlideTest >> testTextBeforeFirstHeaderStaysOutOfFirstSlide [
+
+	| doc |
+	doc := MicrodownParser new parse: 'Intro
+
+# Slide title
+
+Body
+'.
+	MicMicrodownTopLevelHeaderToSlide new start: doc.
+	self assert: (doc children collect: [ :each | each class ] as: Array) equals: {
+			MicParagraphBlock.
+			MicSlideBlock }.
+	self assert: doc children second children size equals: 1
 ]
