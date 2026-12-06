@@ -278,13 +278,12 @@ MicRealDumper >> visitStrike: aMicItalic [
 
 { #category : 'visit - section' }
 MicRealDumper >> visitTable: aTable [
+	"Not supported yet: this writes only the first cell, with string:, which MicTableBlock does not understand, so the code cannot be evaluated. MicTableBlock has no rows: setter to rebuild a table from."
 
 	self flag: #arg.
-	self 
-		element: aTable 
-		during: [
-				stream nextPutAll: 'string: '.
-	self visitEach: aTable children first ]
+	self element: aTable during: [
+			stream nextPutAll: 'string: '.
+			self visitEach: aTable children first ]
 ]
 
 { #category : 'visit - section' }

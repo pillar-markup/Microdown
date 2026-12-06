@@ -570,15 +570,6 @@ MicDumperTest >> testStrike [
 
 ]
 
-{ #category : 'tests - section' }
-MicDumperTest >> testTable [
-
-	| micTable |
-	self skip.
-	micTable := (parser parse: factory tableSample) children first.
-	self assert: (micTable accept: visitor) equals: 'MicTableBlock'
-]
-
 { #category : 'test - inline - blocks' }
 MicDumperTest >> testTextBlock [
 
