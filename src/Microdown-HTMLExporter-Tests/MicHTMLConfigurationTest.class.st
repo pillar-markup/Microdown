@@ -536,28 +536,6 @@ MicHTMLConfigurationTest >> testWriteDocumentAuthor [
 ]
 
 { #category : 'tests' }
-MicHTMLConfigurationTest >> testWriteDocumentCSS [
-
-	"| parsedContents linkElements |"
-	
-	self skip.
-	"Need to think about creating referenced CSS files on the fly/on demand"
-	"doc addCSSNamed: self sampleMicCSSName.
-	configuration writeDocumentCSS.
-	self deny: doc contents isEmpty.
-
-	doc addCSSNamed: self sampleMicCSSName.
-	parsedContents := (XMLHTMLParser on: doc contents) parseDocument.
-	linkElements := parsedContents descendantElementsNamed: 'link'.
-
-	self
-		assert: ((linkElements elementsDetect: [ : e | e includesAttribute: 'rel' ]) attributeAt: 'href')
-		equals: 'css/awsm.css'."
-
-
-]
-
-{ #category : 'tests' }
 MicHTMLConfigurationTest >> testWriteDocumentCharSet [
 
 	| parsedTag |

@@ -9,6 +9,17 @@ Class {
 	#tag : 'Composer'
 }
 
+{ #category : 'helpers' }
+MicParsesAndRendersAllCommentsTest >> sampleClasses [
+	"The classes of the Microdown packages, and one class in every (image size // 400) of the others, by name order so the sample is the same from run to run in one image"
+
+	| all sample |
+	all := Smalltalk globals allClasses asArray sort: [ :a :b | a name <= b name ].
+	sample := (all select: [ :each | each package name beginsWith: 'Microdown' ]) asSet.
+	1 to: all size by: (all size // 400 max: 1) do: [ :index | sample add: (all at: index) ].
+	^ sample
+]
+
 { #category : 'tests' }
 MicParsesAndRendersAllCommentsTest >> testAsRichTextDoesNotBreakOnEmptyCodeBlock [
 
@@ -25,15 +36,13 @@ MicParsesAndRendersAllCommentsTest >> testCommentFromChunkReadStream [
 
 { #category : 'tests' }
 MicParsesAndRendersAllCommentsTest >> testSmokeSignalAndChoke [
+	"Render as rich text the comments of the Microdown classes and of about 400 other classes, spread over the image: a test of the robustness of Microdown parsing and rendering. All the classes of the image (12213 in Pharo 14) passed in 18 seconds, too long for every run; this sample takes about 1.5 seconds"
+
 	| difficultClasses |
-	"this test disables error handling and tries to render all class comments in the system"
-	"Really, it is a test of the robustness of Microdown parsing and rendering"
-	self skip. "I take too long for normal circumstances"
 	difficultClasses := OrderedCollection new.
-	Smalltalk globals allClasses do: [ :cl |
+	self sampleClasses do: [ :cl |
 			[ Microdown asRichText: cl comment ]
-				on: Exception 
-				do: [ difficultClasses add: cl ]
-		 ].
-	self assert: difficultClasses isEmpty
+				on: Exception
+				do: [ difficultClasses add: cl name ] ].
+	self assert: difficultClasses isEmpty description: [ 'Cannot render the comment of ' , (', ' join: difficultClasses) ]
 ]
