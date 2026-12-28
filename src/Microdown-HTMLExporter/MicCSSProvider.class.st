@@ -107,6 +107,24 @@ MicCSSProvider class >> installFrameworks [
 	^ self new installFrameworks inspect.
 ]
 
+{ #category : 'private' }
+MicCSSProvider >> cloneLocations [
+	"Answer the folders of the clones that Microdown can come from. Iceberg knows the clone it loaded a package from. Monticello knows the source folder, 'src' in the clone, of a package loaded with a URL such as tonel://."
+
+	| package locations |
+	package := self class package.
+	locations := OrderedCollection new.
+	self class environment at: #IceRepository ifPresent: [ :iceRepositoryClass |
+		iceRepositoryClass registry
+			select: [ :each | each location isNotNil and: [ each includesPackageNamed: package name ] ]
+			thenDo: [ :each | locations add: each location asFileReference ] ].
+	package mcWorkingCopy ifNotNil: [ :workingCopy |
+		workingCopy repositoryGroup repositories
+			select: [ :each | each isKindOf: MCDirectoryRepository ]
+			thenDo: [ :each | locations add: each directory parent ] ].
+	^ locations
+]
+
 { #category : 'accessing' }
 MicCSSProvider >> cssDownloader [
 	"Answer a <MicCSSDownloader>, a helper to download CSS resources"
@@ -134,7 +152,7 @@ MicCSSProvider >> destinationPath [
 	"Answer a <String> used as location to store the receiver's CSS frameworks"
 
 	^ destinationPath
-		ifNil: [ destinationPath := 'pharo-local/iceberg/Pillar-markup/Microdown/ressource/' ]
+		ifNil: [ destinationPath := self localRepositoryPath fullName ]
 ]
 
 { #category : 'accessing' }
@@ -410,10 +428,12 @@ MicCSSProvider >> localCSSNamed: aString [
 
 { #category : 'frameworks' }
 MicCSSProvider >> localRepositoryPath [ 
-	"this is also hardcode somewhere else in a string. 
-	Please check and make sure that there is only one place!"
+	"Answer the folder of the CSS files, in the clone that Microdown was loaded from. When no clone has it, answer where Iceberg would clone Microdown."
 	
-	^ FileSystem workingDirectory / 'pharo-local' / 'iceberg' / 'pillar-markup' / 'Microdown' / 'ressource'
+	^ self cloneLocations
+		  detect: [ :each | (each / 'ressource') exists ]
+		  ifFound: [ :clone | clone / 'ressource' ]
+		  ifNone: [ FileSystem workingDirectory / 'pharo-local' / 'iceberg' / 'pillar-markup' / 'Microdown' / 'ressource' ]
 ]
 
 { #category : 'accessing' }
