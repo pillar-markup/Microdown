@@ -23,8 +23,8 @@ MicRuleUppercaseHeaderStrategy >> checkRest: words of: aMicHeader [
 		do: [ :word |
 			| cleaned |
 			cleaned := (word select: [ :c | c isLetter ]).
-			cleaned isCapitalized not
-				ifTrue: [  
+			(checker isCapitalized: cleaned)
+				ifFalse: [  
 					checker addResult: (MicElementOfHeaderIsNotCapitalizedResult new 
 									micElement: aMicHeader; 
 									detail: word;

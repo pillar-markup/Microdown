@@ -107,6 +107,19 @@ MicCSSProvider class >> installFrameworks [
 	^ self new installFrameworks inspect.
 ]
 
+{ #category : 'private' }
+MicCSSProvider >> cloneLocations [
+	"Answer the folders of the clones that Microdown can come from, the one it was loaded from first. The other clones in Iceberg come last, because their files can be of another version."
+
+	| locations |
+	locations := self loadedCloneLocations.
+	self class environment at: #IceRepository ifPresent: [ :iceRepositoryClass |
+		iceRepositoryClass registry
+			select: [ :each | each includesPackageNamed: self class package name ]
+			thenDo: [ :each | locations add: each location ] ].
+	^ locations select: [ :each | each isNotNil ] thenCollect: [ :each | each asFileReference ]
+]
+
 { #category : 'accessing' }
 MicCSSProvider >> cssDownloader [
 	"Answer a <MicCSSDownloader>, a helper to download CSS resources"
@@ -134,7 +147,7 @@ MicCSSProvider >> destinationPath [
 	"Answer a <String> used as location to store the receiver's CSS frameworks"
 
 	^ destinationPath
-		ifNil: [ destinationPath := 'pharo-local/iceberg/Pillar-markup/Microdown/ressource/' ]
+		ifNil: [ destinationPath := self localRepositoryPath fullName ]
 ]
 
 { #category : 'accessing' }
@@ -402,6 +415,23 @@ MicCSSProvider >> installedFrameworks [
 		select: [ :entry | entry reference extension = 'css' ]
 ]
 
+{ #category : 'private' }
+MicCSSProvider >> loadedCloneLocations [
+	"The version of a package that Iceberg loaded knows its clone. Monticello knows the source folder, 'src' in the clone, of a package loaded with a URL such as tonel://, and lists the latest one last."
+
+	| locations |
+	locations := OrderedCollection new.
+	self class package mcWorkingCopy ifNotNil: [ :workingCopy |
+		self class environment at: #IceMCVersionInfo ifPresent: [ :versionInfoClass |
+			workingCopy ancestry ancestors
+				select: [ :each | each isKindOf: versionInfoClass ]
+				thenDo: [ :each | locations add: each commit repository location ] ].
+		workingCopy repositoryGroup repositories reversed
+			select: [ :each | each isKindOf: MCDirectoryRepository ]
+			thenDo: [ :each | locations add: each directory parent ] ].
+	^ locations
+]
+
 { #category : 'frameworks' }
 MicCSSProvider >> localCSSNamed: aString [
 
@@ -410,10 +440,12 @@ MicCSSProvider >> localCSSNamed: aString [
 
 { #category : 'frameworks' }
 MicCSSProvider >> localRepositoryPath [ 
-	"this is also hardcode somewhere else in a string. 
-	Please check and make sure that there is only one place!"
+	"Answer the folder of the CSS files, in the clone that Microdown was loaded from. When no clone has it, answer where Iceberg would clone Microdown."
 	
-	^ FileSystem workingDirectory / 'pharo-local' / 'iceberg' / 'pillar-markup' / 'Microdown' / 'ressource'
+	^ self cloneLocations
+		  detect: [ :each | (each / 'ressource') exists ]
+		  ifFound: [ :clone | clone / 'ressource' ]
+		  ifNone: [ FileSystem workingDirectory / 'pharo-local' / 'iceberg' / 'pillar-markup' / 'Microdown' / 'ressource' ]
 ]
 
 { #category : 'accessing' }
