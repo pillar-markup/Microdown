@@ -6,3 +6,10 @@ MicListBlock >> listItemText [
 	
 	^ self children first text
 ]
+
+{ #category : '*Microdown-HTMLExporter' }
+MicListBlock >> textBesideFigure [
+	"I start on a line of my own, below the figure of my item."
+
+	^ ''
+]

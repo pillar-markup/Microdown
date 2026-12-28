@@ -16,6 +16,12 @@ MicListItemBlock >> hasNestedChildren [
 ]
 
 { #category : '*Microdown-HTMLExporter' }
+MicListItemBlock >> leavesAlone: aFigure [
+
+	^ self showOnlyFigures: children
+]
+
+{ #category : '*Microdown-HTMLExporter' }
 MicListItemBlock >> listItemText [
 
 	^ text

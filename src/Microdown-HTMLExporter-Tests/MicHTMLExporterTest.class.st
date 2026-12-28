@@ -42,6 +42,19 @@ MicHTMLExporterTest >> headerFoo: anIdOrNil [
 ]
 
 { #category : 'tests - figures' }
+MicHTMLExporterTest >> htmlOf: aMicrodownString templates: anArray [
+	"Answer aMicrodownString written by a templated writer with anArray, associations between the name and the contents of a template."
+
+	| templates |
+	templates := FileSystem memory / 'templates'.
+	templates ensureCreateDirectory.
+	anArray do: [ :each | templates / each key writeStreamDo: [ :stream | stream nextPutAll: each value ] ].
+	^ MicTHTMLDocumentMaker new
+		  templateDirectory: templates;
+		  write: (Microdown parse: aMicrodownString)
+]
+
+{ #category : 'tests - figures' }
 MicHTMLExporterTest >> imgTagOf: aMicrodownString [
 	"Answer the img tag MicHTMLVisitor writes for aMicrodownString."
 
@@ -71,6 +84,12 @@ MicHTMLExporterTest >> newLine: aNewLine [
 MicHTMLExporterTest >> newLineParagraphAround: aString [
 
 	^ newLine, '<p>', aString, '</p>', newLine
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> newLinesAround: aString [
+
+	^ newLine , aString , newLine
 ]
 
 { #category : 'tests - list' }
@@ -220,8 +239,33 @@ MicHTMLExporterTest >> testFigure [
 
 	self
 		parse: factory figureSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption>Foo</figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption>Foo</figcaption></figure>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideACitationIsItsImageAlone [
+
+	self parse: '![Logo](a.png){!citation|ref=Duca99a!}' andCheckWeGet: (self newLineParagraphAround: '<img src="a.png" alt="Logo"><cite>Duca99a</cite>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideACommentKeepsItsCaption [
+	"A comment is cut in several elements when it holds bold text or an address."
+
+	#( '<!-- to do -->' '<!-- to <strong>do</strong> -->' ) with: #( '<!-- to do -->' '<!-- to **do** -->' ) do: [ :html :comment |
+		self
+			assert: (MicHTMLVisitor new visit: (Microdown parse: '![Logo](a.png) ' , comment); contents) trim
+			equals: '<figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure> ' , html ]
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideAnElementThatIsNotWrittenKeepsItsCaption [
+
+	#( '{!footnote|value=Drawn by me.!}' '{!note|a!}' '{!unknown|a=b!}' '$a+b$' ) do: [ :each |
+		self
+			assert: (MicHTMLVisitor new visit: (Microdown parse: '![Logo](a.png)' , each); contents) trim
+			equals: '<figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure>' ]
 ]
 
 { #category : 'tests - formats' }
@@ -229,8 +273,71 @@ MicHTMLExporterTest >> testFigureBold [
 
 	self
 		parse: factory figureBoldSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><strong>Foo</strong></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><strong>Foo</strong></figcaption></figure>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInAHeaderIsItsImageAlone [
+
+	self parse: '# ![Logo](a.png)' andCheckWeGet: newLine , '<h1><img src="a.png" alt="Logo"></h1>'
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInALinkIsItsImageAlone [
+
+	writer visit: (Microdown parse: '[![Logo](a.png)](b.html)').
+
+	self assert: (writer contents includesSubstring: '<img src="a.png" alt="Logo"></a></p>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInAList [
+
+	self
+		parse: '- ![Logo](a.png)
+- The ![logo](b.png)
+- ![Tree](c.png)
+  - leaf'
+		andCheckWeGet: ('
+<ul>
+<li><figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure></li>
+<li>The <img src="b.png" alt="logo"></li>
+<li><figure><img src="c.png" alt="Tree"><figcaption>Tree</figcaption></figure>
+<ul>
+<li>leaf</li>
+</ul></li>
+</ul>' copyReplaceAll: String cr with: newLine)
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInAQuote [
+	"A q element holds only text and images."
+
+	self
+		parse: '> ![Logo](a.png)
+
+> The ![logo](b.png)'
+		andCheckWeGet: '<blockquote><figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure></blockquote>'
+			, '<q>The <img src="b.png" alt="logo"></q>'
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInATable [
+
+	writer visit: (Microdown parse: '| ![Logo](a.png) | The ![logo](b.png) |').
+
+	self assert: (writer contents includesSubstring:
+			 '<td><figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure></td><td>The <img src="b.png" alt="logo"></td>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureInsideASentenceIsItsImageAlone [
+	"A figure element would end the paragraph and cut the sentence in two."
+
+	self
+		parse: 'See ![the **logo**%anchor=fig1&width=50](a.png) here.'
+		andCheckWeGet: (self newLineParagraphAround: 'See <img id="fig1" src="a.png" alt="the  logo" style="width: 50%"> here.')
 ]
 
 { #category : 'tests' }
@@ -238,8 +345,8 @@ MicHTMLExporterTest >> testFigureItalic [
 
 	self
 		parse: factory figureItalicSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><i>Foo</i></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><i>Foo</i></figcaption></figure>')
 ]
 
 { #category : 'tests' }
@@ -247,8 +354,8 @@ MicHTMLExporterTest >> testFigureNested [
 
 	self
 		parse: factory figureNestedSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo_" class="figureTest" style="width: 80%"><figcaption><strong>Foo_</strong></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo_" class="figureTest" style="width: 80%"><figcaption><strong>Foo_</strong></figcaption></figure>')
 ]
 
 { #category : 'tests' }
@@ -256,8 +363,8 @@ MicHTMLExporterTest >> testFigureReal [
 
 	self
 		parse: factory figureRealSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="figures/logo.png" alt="A logo png under figures folder" class="figureTest" style="width: 80%"><figcaption>A logo png under figures folder</figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="figures/logo.png" alt="A logo png under figures folder" class="figureTest" style="width: 80%"><figcaption>A logo png under figures folder</figcaption></figure>')
 ]
 
 { #category : 'tests' }
@@ -265,8 +372,8 @@ MicHTMLExporterTest >> testFigureStrike [
 
 	self
 		parse: factory figureStrikeSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><strike>Foo</strike></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption><strike>Foo</strike></figcaption></figure>')
 ]
 
 { #category : 'tests - figures' }
@@ -304,8 +411,17 @@ MicHTMLExporterTest >> testFigureWithLabelWithoutSize [
 
 	self
 		parse: factory figureWithLabelWithoutSizeSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest"><figcaption>Foo</figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest"><figcaption>Foo</figcaption></figure>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureWithQuotesInItsCaption [
+
+	self
+		parse: '![A "big" logo](a.png)'
+		andCheckWeGet: (self newLinesAround:
+				 '<figure><img src="a.png" alt="A &quot;big&quot; logo"><figcaption>A "big" logo</figcaption></figure>')
 ]
 
 { #category : 'tests - anchor ids' }
@@ -321,8 +437,8 @@ MicHTMLExporterTest >> testFigureWithoutCaption [
 
 	self
 		parse: factory figureWithoutCaptionSample
-		andCheckWeGet: (self newLineParagraphAround:
-				 '<figure id="figureTest"><img src="/anUrl" alt="" class="figureTest" style="width: 80%"><figcaption></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+				 '<figure id="figureTest"><img src="/anUrl" alt="" class="figureTest" style="width: 80%"><figcaption></figcaption></figure>')
 ]
 
 { #category : 'tests' }
@@ -330,8 +446,8 @@ MicHTMLExporterTest >> testFigureWithoutSizeAndLabel [
 
 	self 
 		parse: factory figureSampleWithoutSizeAndLabel 
-		andCheckWeGet: (self newLineParagraphAround:
-'<figure><img src="/anUrl" alt="Foo"><figcaption>Foo</figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+'<figure><img src="/anUrl" alt="Foo"><figcaption>Foo</figcaption></figure>')
 ]
 
 { #category : 'tests - figures' }
@@ -340,13 +456,49 @@ MicHTMLExporterTest >> testFigureWithoutWidth [
 	self assert: (self imgTagOf: '![cap](f.png)') equals: '<img src="f.png" alt="cap">'
 ]
 
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureWrittenByATemplateStaysInItsParagraph [
+
+	self
+		assert: (self htmlOf: '![Logo](a.png)' templates: { ('figure.mustache' -> '<img src="{{ref}}">') }) trim
+		equals: '<p><img src="a.png"></p>'
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureWrittenByATemplateStaysInItsQuote [
+
+	self
+		assert: (self htmlOf: '> ![Logo](a.png)' templates: { ('figure.mustache' -> '<img src="{{ref}}">') }) trim
+		equals: '<q><img src="a.png"></q>'
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureWrittenForATemplatedWriterWithoutFigureTemplate [
+
+	self
+		assert: (self htmlOf: '![A **logo**](a.png)' templates: { ('bold.mustache' -> '<b>{{{contents}}}</b>') }) trim
+		equals: '<figure><img src="a.png" alt="A  logo"><figcaption>A <b>logo</b></figcaption></figure>'
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFiguresOnFollowingLinesAreWrittenWithoutParagraph [
+
+	self
+		parse: '![One.](a.png)
+![Two.](b.png)'
+		andCheckWeGet: ('
+<figure><img src="a.png" alt="One."><figcaption>One.</figcaption></figure>
+<figure><img src="b.png" alt="Two."><figcaption>Two.</figcaption></figure>
+' copyReplaceAll: String cr with: newLine)
+]
+
 { #category : 'tests' }
 MicHTMLExporterTest >> testGoutDeFraise [
 
 	self 
 		parse: factory figureGoutDeFraise 
-		andCheckWeGet: (self newLineParagraphAround:
-'<figure><img src="un-gout-de-fraise.jpg" alt="Proposition pour le thème :  Un goût de fraise"><figcaption>Proposition pour le thème : <i>Un goût de fraise</i></figcaption></img></figure>')
+		andCheckWeGet: (self newLinesAround:
+'<figure><img src="un-gout-de-fraise.jpg" alt="Proposition pour le thème :  Un goût de fraise"><figcaption>Proposition pour le thème : <i>Un goût de fraise</i></figcaption></figure>')
 ]
 
 { #category : 'tests' }
