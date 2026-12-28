@@ -449,6 +449,15 @@ MicTemplatedWriterTest >> testWriteExternalLinkUsesExternalLinkTemplate [
 		forNode: (Microdown parse: '[Pharo url](https://www.pharo.org)') children first children first
 ]
 
+{ #category : 'new tests' }
+MicTemplatedWriterTest >> testWriteExternalLinkWithNonAsciiCharacters [
+
+	self
+		assertTemplate: MicTemplatedWriter externalLinkTemplateFileName
+		writesValue: '<a href=/chapters/%C3%A9t%C3%A9.md>Summer</a>'
+		forNode: (Microdown parse: '[Summer](chapters/été.md)') children first children first
+]
+
 { #category : 'tests - arguments' }
 MicTemplatedWriterTest >> testWriteFigureGivesWidthAndAnchorToTemplate [
 

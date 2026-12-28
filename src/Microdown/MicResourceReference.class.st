@@ -16,6 +16,8 @@ As a special case `MicFileResourceReference` can be created from a regular pharo
 
 Besides the absolute resource references (file, http), `MicRelativeResourceReference` is a partial/relative reference, that must be resolved with respect to an absolute reference before the resource can be accessed. Resolution of relative references is done by `MicZincPathResolver`.
 
+An address may contain characters outside ASCII, for example `https://fr.wikipedia.org/wiki/Baronne_Prévost`. They are percent-encoded before `ZnUrl` parses the address. An address that `ZnUrl` still refuses, for example `https://example.com/100%`, gives a `MicInvalidResourceUri`, which keeps its text.
+
 ## Extension
 It is possible to add new kinds of ResourceReferences. The idea is that each resource reference type uses its own schema name in the URI. For example, files are supported by the scheme `file://...`. Your new resource reference should:
 
@@ -32,17 +34,20 @@ Class {
 
 { #category : 'instance creation' }
 MicResourceReference class >> fromUri: aString [
-	| uri refClass |
-	(aString beginsWith: '/')
-		ifTrue: [ ^ MicFileResourceReference new uri: (ZnUrl fromString: 'file://',aString) ].
-	uri := ZnUrl fromString: aString.
+	| address uri refClass |
+	address := self percentEncodeNonAscii: ((aString beginsWith: '/')
+		ifTrue: [ 'file://', aString ]
+		ifFalse: [ aString ]).
+	"The class of the error depends on what is wrong and on the version of Zinc"
+	uri := [ ZnUrl fromString: address ]
+		on: Error
+		do: [ ^ MicInvalidResourceUri newFromUri: aString ].
 	uri scheme
 		ifNil: [ ^ MicRelativeResourceReference new relativePath: aString ].
 	refClass := self allSubclasses 
 		detect: [ :rc | rc handlesUriScheme: uri scheme ]
 		ifNone: [ MicUnknownResourceUri ].
 	^ refClass newFromUri: uri
-	
 ]
 
 { #category : 'instance creation' }
@@ -56,6 +61,15 @@ MicResourceReference class >> handlesUriScheme: scheme [
 MicResourceReference class >> newFromUri: uri [
 	"Default implementation"
 	^ self new uri: uri; yourself
+]
+
+{ #category : 'converting' }
+MicResourceReference class >> percentEncodeNonAscii: aString [
+	"ZnUrl only accepts ASCII characters. Encode the others, as a web browser does, and leave the ASCII ones as they are, so that an address already encoded does not change."
+
+	^ ZnPercentEncoder new
+		  safeSet: (Character allByteCharacters first: 128);
+		  encode: aString
 ]
 
 { #category : 'converting' }

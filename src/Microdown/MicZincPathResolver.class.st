@@ -56,7 +56,7 @@ MicZincPathResolver >> resolveReferenceIn: aNode [
 	
 	| resolvedUri resolvedReference |
 	aNode reference isRelative ifFalse: [ ^ self ].
-	resolvedUri := absoluteReference uri withRelativeReference: aNode reference relativePath.
+	resolvedUri := absoluteReference uri withRelativeReference: (MicResourceReference percentEncodeNonAscii: aNode reference relativePath).
 	resolvedReference := MicResourceReference fromUri: resolvedUri printString.
 	resolvedReference isMicrodownResourceFileReference 
 		ifTrue: [ resolvedReference fileSystem: absoluteReference fileSystem ].
