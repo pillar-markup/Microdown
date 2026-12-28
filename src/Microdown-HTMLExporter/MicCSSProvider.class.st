@@ -109,20 +109,15 @@ MicCSSProvider class >> installFrameworks [
 
 { #category : 'private' }
 MicCSSProvider >> cloneLocations [
-	"Answer the folders of the clones that Microdown can come from. Iceberg knows the clone it loaded a package from. Monticello knows the source folder, 'src' in the clone, of a package loaded with a URL such as tonel://."
+	"Answer the folders of the clones that Microdown can come from, the one it was loaded from first. The other clones in Iceberg come last, because their files can be of another version."
 
-	| package locations |
-	package := self class package.
-	locations := OrderedCollection new.
+	| locations |
+	locations := self loadedCloneLocations.
 	self class environment at: #IceRepository ifPresent: [ :iceRepositoryClass |
 		iceRepositoryClass registry
-			select: [ :each | each location isNotNil and: [ each includesPackageNamed: package name ] ]
-			thenDo: [ :each | locations add: each location asFileReference ] ].
-	package mcWorkingCopy ifNotNil: [ :workingCopy |
-		workingCopy repositoryGroup repositories
-			select: [ :each | each isKindOf: MCDirectoryRepository ]
-			thenDo: [ :each | locations add: each directory parent ] ].
-	^ locations
+			select: [ :each | each includesPackageNamed: self class package name ]
+			thenDo: [ :each | locations add: each location ] ].
+	^ locations select: [ :each | each isNotNil ] thenCollect: [ :each | each asFileReference ]
 ]
 
 { #category : 'accessing' }
@@ -418,6 +413,23 @@ MicCSSProvider >> installedFrameworks [
 		ifFalse: [ ^ #() ].
 	^ destFileRef entries 
 		select: [ :entry | entry reference extension = 'css' ]
+]
+
+{ #category : 'private' }
+MicCSSProvider >> loadedCloneLocations [
+	"The version of a package that Iceberg loaded knows its clone. Monticello knows the source folder, 'src' in the clone, of a package loaded with a URL such as tonel://, and lists the latest one last."
+
+	| locations |
+	locations := OrderedCollection new.
+	self class package mcWorkingCopy ifNotNil: [ :workingCopy |
+		self class environment at: #IceMCVersionInfo ifPresent: [ :versionInfoClass |
+			workingCopy ancestry ancestors
+				select: [ :each | each isKindOf: versionInfoClass ]
+				thenDo: [ :each | locations add: each commit repository location ] ].
+		workingCopy repositoryGroup repositories reversed
+			select: [ :each | each isKindOf: MCDirectoryRepository ]
+			thenDo: [ :each | locations add: each directory parent ] ].
+	^ locations
 ]
 
 { #category : 'frameworks' }
