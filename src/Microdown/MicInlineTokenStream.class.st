@@ -88,15 +88,20 @@ MicInlineTokenStream class >> on: escapedStream [
 
 { #category : 'adding' }
 MicInlineTokenStream >> addDelimiter: string [
-	| delimiter decodedString|
+	| delimiter ownString decodedString ownSize |
 	delimiter := (MicInlineDelimiter at: string)
 		ifNil: [ (MicInlineDelimiter all reject: #isEvaluated) detect: [ :o | string beginsWith: o markup] ].
+	ownString := delimiter ownPartOf: string.
 	decodedString := delimiter isRawkind 
-		ifTrue: [self class backslashReescape: string except: delimiter closer first asString]
-		ifFalse: [string].
+		ifTrue: [self class backslashReescape: ownString except: delimiter closer first asString]
+		ifFalse: [ownString].
 	tokens add: (MicInlineToken new 
 		string: decodedString;
-		delimiter: delimiter)
+		delimiter: delimiter).
+	"The rest can close a format, as in `**http://pharo.org**`, but it opens none"
+	ownSize := tokens size.
+	self addTokensOf: (string allButFirst: ownString size).
+	tokens from: ownSize + 1 to: tokens size do: [ :each | each forbidOpening ]
 ]
 
 { #category : 'adding' }
@@ -108,6 +113,19 @@ MicInlineTokenStream >> addText: matchedString [
 	tokens add: token
 ]
 
+{ #category : 'adding' }
+MicInlineTokenStream >> addTokensOf: inlineString [
+	| splits from |
+	splits := MicInlineDelimiter allRegex matchingRangesIn: inlineString.
+	from := 1.
+	splits do: [ :delMatch |
+		self addText: (inlineString copyFrom: from to: delMatch first - 1).
+		self addDelimiter: (inlineString copyFrom: delMatch first to: delMatch last).
+		from := delMatch last + 1
+		 ].
+	from <= inlineString size ifTrue: [ self addText: (inlineString copyFrom: from to: inlineString size) ]
+]
+
 { #category : 'initialization' }
 MicInlineTokenStream >> initialize [
 
@@ -117,17 +135,8 @@ MicInlineTokenStream >> initialize [
 
 { #category : 'parsing' }
 MicInlineTokenStream >> tokenize: rawString [
-	| inlineString splits from |
-	inlineString := self class backslashEncode: rawString.
-	splits := MicInlineDelimiter allRegex matchingRangesIn: inlineString.
+
 	tokens := OrderedCollection new.
-	from := 1.
-	splits do: [ :delMatch |
-		self addText: (inlineString copyFrom: from to: delMatch first - 1).
-		self addDelimiter: (inlineString copyFrom: delMatch first to: delMatch last).
-		from := delMatch last + 1
-		 ].
-	from <= inlineString size ifTrue: [ self addText: (inlineString copyFrom: from to: inlineString size) ].
+	self addTokensOf: (self class backslashEncode: rawString).
 	^ ReadStream on: tokens
-	
 ]

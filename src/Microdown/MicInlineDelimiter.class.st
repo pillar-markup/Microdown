@@ -131,6 +131,13 @@ MicInlineDelimiter >> markupAsRegex [
 	self subclassResponsibility
 ]
 
+{ #category : 'parsing' }
+MicInlineDelimiter >> ownPartOf: aString [
+	"Answer the beginning of aString, a match of my regex, that belongs to my token. The rest is parsed again."
+
+	^ aString
+]
+
 { #category : 'printing' }
 MicInlineDelimiter >> printOn: stream [
 	stream << $« << self markup << $»
