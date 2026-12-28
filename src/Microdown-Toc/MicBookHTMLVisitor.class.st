@@ -10,6 +10,7 @@ I write a book as HTML for its web site: as `MicHTMLVisitor`, plus the numbers t
 
 - I write a numbered header with its number first: `<h3><span class=""number"">1.2</span> Foo</h3>`.
 - I write the caption of a numbered figure starting with `Figure` and its number, and a listing (a code block with a number or a caption) as a code figure, as `codeBlock.mustache` does: `<figure class=""code"" id=""…""><pre><code>…</code></pre><figcaption><span class=""number"">Listing 1.1</span> …</figcaption></figure>`.
+- I write a figure inside a sentence as its image alone, as `MicHTMLVisitor` does, so its number is not shown.
 - I write a reference to a numbered target with the number as the text of its link (`<a href=""chapter-2.html#fb"">2.1</a>`); the author writes the word before it (`See Figure *@fb@*`). Elements without number are written as `MicHTMLVisitor` does.
 
 ## Collaborators: 

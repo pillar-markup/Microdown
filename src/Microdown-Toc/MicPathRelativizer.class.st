@@ -39,7 +39,7 @@ MicPathRelativizer scriptFigureOfAChapter
 ### Implementation Points
 
 - Only figures for now; links to local files (`[code](files/x.st)`) could be relativized the same way.
-- A relative reference is written with its path by `MicHTMLVisitor>>visitImg:from:`; a web figure is still written badly by it (only `/x.png`, see the Microdown backlog).
+- A relative reference is written with its path by `MicHTMLVisitor>>writeImg:on:`; a web figure is still written badly by it (only `/x.png`, see the Microdown backlog).
 "
 Class {
 	#name : 'MicPathRelativizer',

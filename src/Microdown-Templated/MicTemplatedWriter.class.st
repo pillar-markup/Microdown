@@ -394,6 +394,14 @@ MicTemplatedWriter >> folderName [
 	^ defaultWriter folderName
 ]
 
+{ #category : 'testing' }
+MicTemplatedWriter >> hasFigureTemplate [
+	"Answer whether a template writes the figures here. The default writer asks it, to keep what is around the result of the template."
+
+	self pathOfTemplateNamed: self figureTemplateFileName ifNone: [ ^ false ].
+	^ true
+]
+
 { #category : 'accessing - templates' }
 MicTemplatedWriter >> headerTemplateFileName [
 
@@ -475,6 +483,15 @@ MicTemplatedWriter >> outputDocument: anObject [
 MicTemplatedWriter >> paragraphTemplateFileName [
 
 	^ self class paragraphTemplateFileName
+]
+
+{ #category : 'writing' }
+MicTemplatedWriter >> pathOfTemplateNamed: templateFileName ifNone: aBlock [
+	"Answer the path of the folder that has the template: the one of the current environments, or its nearest parent."
+
+	^ self currentEnvironmentPath
+		  lookup: [ :path | ((outputDocument templateDirectory resolve: path) / templateFileName) exists ]
+		  ifNone: aBlock
 ]
 
 { #category : 'environment' }
@@ -888,12 +905,8 @@ MicTemplatedWriter >> write: aDocumentItem withTemplateFileName: templateFileNam
 MicTemplatedWriter >> writeRawText: aText withTemplateFileName: templateFileName extraArguments: arguments ifAbsent: aBlock [
 	"aText and arguments can be blocks: they are evaluated only when the template exists."
 
-	| templateFile result environmentPath foundPath |
-	environmentPath := self currentEnvironmentPath.
-
-	foundPath := environmentPath
-		             lookup: [ :path | ((outputDocument templateDirectory resolve: path) / templateFileName) exists ]
-		             ifNone: [ ^ aBlock value ].
+	| templateFile result foundPath |
+	foundPath := self pathOfTemplateNamed: templateFileName ifNone: [ ^ aBlock value ].
 
 	"grab the text, apply the template to it and let the default writer write the result as is"
 	templateFile := outputDocument templateDirectory resolve: foundPath / templateFileName.

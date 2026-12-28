@@ -212,6 +212,20 @@ MicHTMLVisitor >> folderName [
 	^ #html
 ]
 
+{ #category : 'templating ping pong' }
+MicHTMLVisitor >> hasFigureTemplate [
+
+	^ false
+]
+
+{ #category : 'visiting' }
+MicHTMLVisitor >> hasLoneFigure: anElement writtenBy: aVisitor [
+	"Answer whether aVisitor (myself or a templated writer) writes a figure element among the children of anElement. A template of figures may write anything, so what is around its result stays as it is."
+
+	^ aVisitor hasFigureTemplate not and: [
+		  anElement children anySatisfy: [ :each | each isLoneFigure ] ]
+]
+
 { #category : 'visiting' }
 MicHTMLVisitor >> headerTagOf: aHeader [
 	"Answer the tag of aHeader (h1, h2...), with the id of aHeader when it has one (its #id property, given by MicHeaderIdentifier>>#identify:)."
@@ -446,16 +460,19 @@ MicHTMLVisitor >> visitFigCaption: aFigCaptionBlock from: aVisitor [
 MicHTMLVisitor >> visitFigure: aFigure [
 	"Write mark up elements related with photo in the receiver's canvas"
 
-	(self tag: 'figure' identifiedBy: aFigure) with: [
-		self visitImg: aFigure ]
+	self visitFigure: aFigure from: self
 ]
 
 { #category : 'templating ping pong' }
 MicHTMLVisitor >> visitFigure: aFigure from: templated [
-	"Write aFigure for a templated writer that has no template for it: the children of its caption go back to the templated writer."
+	"Write aFigure for a visitor (myself or a templated writer that has no template for it), which writes the children of its caption.
+	A figure inside a sentence is its image alone: a p element ends where a figure element starts, so a figure element would cut the sentence in two paragraphs. Its caption is then the alternate text."
 
+	aFigure isLoneFigure ifFalse: [
+		^ self writeImg: aFigure on: (self tag: 'img' identifiedBy: aFigure) ].
 	(self tag: 'figure' identifiedBy: aFigure) with: [
-		self visitImg: aFigure from: templated ]
+		self visitImg: aFigure.
+		self visitFigCaption: aFigure from: templated ]
 ]
 
 { #category : 'visiting - html extensions' }
@@ -508,24 +525,9 @@ MicHTMLVisitor >> visitHorizontalLine: aHorizontalLine [
 
 { #category : 'visiting' }
 MicHTMLVisitor >> visitImg: aMicFigureBlock [
-	"Write mark up elements related with image tag in the receiver's canvas.
-	Mandatory attributes:
-		src - Specifies the path to the image
-		alt - Specifies an alternate text for the image, if the image for some reason cannot be displayed"
+	"Write the image tag of aMicFigureBlock in the receiver's canvas."
 
-	self visitImg: aMicFigureBlock from: self
-]
-
-{ #category : 'templating ping pong' }
-MicHTMLVisitor >> visitImg: aMicFigureBlock from: aVisitor [
-	"Write the image tag of aMicFigureBlock; aVisitor writes the children of its caption."
-
-	canvas tag
-		name: 'img';
-		parameterAt: 'src' put: aMicFigureBlock reference path;
-		parameterAt: 'alt' put: aMicFigureBlock altText;
-		addArguments: aMicFigureBlock;
-		with: [ self visitFigCaption: aMicFigureBlock from: aVisitor ]
+	self writeImg: aMicFigureBlock on: (canvas tag name: 'img')
 ]
 
 { #category : 'visiting - html extensions' }
@@ -657,42 +659,36 @@ MicHTMLVisitor >> visitOrderedListItem: anOrderedListItem [
 { #category : 'visiting' }
 MicHTMLVisitor >> visitParagraph: aParagraph [
 
-	canvas newLine.
-	canvas tag
-		name: 'p';
-		with: [ super visitParagraph: aParagraph. ].
-	canvas newLine.
+	self visitParagraph: aParagraph from: self
 ]
 
 { #category : 'templating ping pong' }
 MicHTMLVisitor >> visitParagraph: aParagraph from: templated [ 
+	"A p element cannot hold a figure element, so figures without text beside them are written without it."
 
 	canvas newLine.
-	canvas tag
-		name: 'p';
-		with: [ templated visitChildrenOf: aParagraph ].
+	(self hasLoneFigure: aParagraph writtenBy: templated)
+		ifTrue: [ templated visitChildrenOf: aParagraph ]
+		ifFalse: [
+			canvas tag
+				name: 'p';
+				with: [ templated visitChildrenOf: aParagraph ] ].
 	canvas newLine.
 ]
 
 { #category : 'visiting' }
 MicHTMLVisitor >> visitQuote: aQuote [
-	"If the quote text size exceeds a minimum threshold, use blockquote which is appropriate for long quotations"
-	
-	| tagName |
-	tagName := aQuote text size > self minQuoteThreshold
-		ifTrue: [ 'blockquote' ]
-		ifFalse: [ 'q' ].
-	canvas tag
-		name: tagName;
-		with: [ super visitQuote: aQuote ]
+
+	self visitQuote: aQuote from: self
 ]
 
 { #category : 'templating ping pong' }
 MicHTMLVisitor >> visitQuote: aQuote from: templated [
-	"Write aQuote for a templated writer that has no template for it: its children go back to the templated writer."
+	"If the quote text size exceeds a minimum threshold, use blockquote which is appropriate for long quotations. A q element holds only text and images, so a figure element needs blockquote too."
 
 	| tagName |
-	tagName := aQuote text size > self minQuoteThreshold
+	tagName := (aQuote text size > self minQuoteThreshold or: [
+		            self hasLoneFigure: aQuote writtenBy: templated ])
 		           ifTrue: [ 'blockquote' ]
 		           ifFalse: [ 'q' ].
 	canvas tag
@@ -876,6 +872,20 @@ MicHTMLVisitor >> writeCounterForScript: aScript [
 	aScript counter isValidCounter ifFalse: [ ^ self ].
 	self writeCounter: aScript counter.
 	self writeCounterDefinitionSeparator
+]
+
+{ #category : 'visiting' }
+MicHTMLVisitor >> writeImg: aFigure on: aTag [
+	"Write aFigure on aTag, an img tag, which has no contents and no end tag.
+	Mandatory attributes:
+		src - Specifies the path to the image
+		alt - Specifies an alternate text for the image, if the image for some reason cannot be displayed"
+
+	aTag
+		parameterAt: 'src' put: aFigure reference path;
+		parameterAt: 'alt' put: aFigure altText;
+		addArguments: aFigure;
+		close
 ]
 
 { #category : 'templating ping pong' }

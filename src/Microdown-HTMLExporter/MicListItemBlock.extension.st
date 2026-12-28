@@ -16,6 +16,12 @@ MicListItemBlock >> hasNestedChildren [
 ]
 
 { #category : '*Microdown-HTMLExporter' }
+MicListItemBlock >> leavesAlone: aFigure [
+
+	^ children noneSatisfy: [ :each | each isTextBesideFigure ]
+]
+
+{ #category : '*Microdown-HTMLExporter' }
 MicListItemBlock >> listItemText [
 
 	^ text

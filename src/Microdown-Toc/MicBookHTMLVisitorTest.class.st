@@ -114,6 +114,15 @@ MicBookHTMLVisitorTest >> testNumberedFigureCaptionStartsWithItsNumber [
 			 '<figcaption><span class="number">Figure 1.1</span> A caption.</figcaption>')
 ]
 
+{ #category : 'tests - figures' }
+MicBookHTMLVisitorTest >> testNumberedFigureIsAValidFigureElement [
+
+	self
+		assert: (self htmlOf: (self document: '![A caption.](a.png anchor=fa)' numbering: #( 1 1 ))) trim
+		equals:
+		'<figure id="fa"><img src="a.png" alt="A caption."><figcaption><span class="number">Figure 1.1</span> A caption.</figcaption></figure>'
+]
+
 { #category : 'tests - headers' }
 MicBookHTMLVisitorTest >> testNumberedHeaderKeepsItsId [
 
