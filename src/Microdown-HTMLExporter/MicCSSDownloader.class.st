@@ -56,7 +56,7 @@ MicCSSDownloader >> downloadCSSFrameworkFrom: anURLString [
 	dest ensureCreateDirectory.
 	dest := dest / cssReference pathSegments last.
 	"By default, the frameworks are already where they would be copied."
-	dest asAbsolute = cssReference asAbsolute ifTrue: [ ^ self ].
+	(dest asAbsolute = cssReference asAbsolute and: [ dest exists ]) ifTrue: [ ^ self ].
 	dest ifExists: [ dest delete ].
 	
 	FileSystem disk copy: cssReference toReference: dest
