@@ -99,6 +99,22 @@ MicInlineExtenedSyntaxTest >> testInlineHttp_finalEntityReference [
 ]
 
 { #category : 'tests' }
+MicInlineExtenedSyntaxTest >> testInlineHttp_finalMarkupOpensNoFormat [
+	"The markup that ends an address can close a format, but it opens none"
+
+	#( '*' '_' '~' '**' '__' ) do: [ :each |
+		| doc |
+		self assert: 'http://somewhere.org/a' , each , ' b' , each linksTo: 'http://somewhere.org/a'.
+		doc := MicInlineParser parse: 'http://somewhere.org/a' , each , ' and ' , each , 'only' , each , ' that'.
+		self assert: doc size equals: 4.
+		self assert: doc first url equals: 'http://somewhere.org/a'.
+		self assert: doc second bodyString equals: each , ' and '.
+		self assert: doc third class equals: (MicInlineDelimiter at: each) blockClass.
+		self assert: doc third bodyString equals: 'only'.
+		self assert: doc fourth bodyString equals: ' that' ]
+]
+
+{ #category : 'tests' }
 MicInlineExtenedSyntaxTest >> testInlineHttp_finalParenthesis [
 	"A final parenthesis is in the address only when it closes one of the address"
 

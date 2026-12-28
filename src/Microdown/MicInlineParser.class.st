@@ -77,7 +77,7 @@ MicInlineParser >> parseChildrenIn: tokenStream [
 	[ tokenStream atEnd ]
 		whileFalse: [ | token |
 			token := tokenStream next.
-			child := token delimiter isOpener 
+			child := token isOpener 
 				ifTrue: [self createInlineBlock: token inStream: tokenStream]
 				ifFalse: [ self createTextBlock: token string].
 			children add: child.

@@ -1,16 +1,18 @@
 "
 I am a token used in inline parsing of Microdown.
-I have two instance variables:
+I have three instance variables:
 
 - substring, which is the value of the token
 - delimiter, which is a reference to a subclass of MicAbstractDelimiter
+- canOpen, which is false when my delimiter can close a block but not open one, as the second `**` of `**http://pharo.org**`
 "
 Class {
 	#name : 'MicInlineToken',
 	#superclass : 'Object',
 	#instVars : [
 		'delimiter',
-		'string'
+		'string',
+		'canOpen'
 	],
 	#pools : [
 		'MicSharedPool'
@@ -30,6 +32,26 @@ MicInlineToken >> delimiter [
 MicInlineToken >> delimiter: anObject [
 
 	delimiter := anObject
+]
+
+{ #category : 'initialization' }
+MicInlineToken >> forbidOpening [
+	"I can still close a block that is open"
+
+	canOpen := false
+]
+
+{ #category : 'initialization' }
+MicInlineToken >> initialize [
+
+	super initialize.
+	canOpen := true
+]
+
+{ #category : 'testing' }
+MicInlineToken >> isOpener [
+
+	^ canOpen and: [ delimiter isOpener ]
 ]
 
 { #category : 'printing' }

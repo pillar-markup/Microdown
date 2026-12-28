@@ -88,7 +88,7 @@ MicInlineTokenStream class >> on: escapedStream [
 
 { #category : 'adding' }
 MicInlineTokenStream >> addDelimiter: string [
-	| delimiter ownString decodedString|
+	| delimiter ownString decodedString ownSize |
 	delimiter := (MicInlineDelimiter at: string)
 		ifNil: [ (MicInlineDelimiter all reject: #isEvaluated) detect: [ :o | string beginsWith: o markup] ].
 	ownString := delimiter ownPartOf: string.
@@ -98,7 +98,10 @@ MicInlineTokenStream >> addDelimiter: string [
 	tokens add: (MicInlineToken new 
 		string: decodedString;
 		delimiter: delimiter).
-	self addTokensOf: (string allButFirst: ownString size)
+	"The rest can close a format, as in `**http://pharo.org**`, but it opens none"
+	ownSize := tokens size.
+	self addTokensOf: (string allButFirst: ownString size).
+	tokens from: ownSize + 1 to: tokens size do: [ :each | each forbidOpening ]
 ]
 
 { #category : 'adding' }
