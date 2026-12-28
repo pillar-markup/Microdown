@@ -4,5 +4,5 @@ Extension { #name : 'MicRelativeResourceReference' }
 MicRelativeResourceReference >> uri [
 	"Answer the receiver's reference in a uri (ZnUrl)."
 
-	^ self path asZnUrl
+	^ (MicResourceReference percentEncodeNonAscii: self path) asZnUrl
 ]

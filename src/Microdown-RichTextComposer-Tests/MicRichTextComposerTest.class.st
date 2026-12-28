@@ -425,6 +425,19 @@ MicRichTextComposerTest >> testLatexMathStyleEmpty [
 	self assert: richText asString trim equals: 'foobar' .
 ]
 
+{ #category : 'tests' }
+MicRichTextComposerTest >> testLinkZincRefuses [
+	"One address that Zinc refuses does not make the whole text fail."
+
+	#( 'See https://fr.wikipedia.org/wiki/Baronne_Prévost' 'See https://example.com/100%' 'See http://localhost:port/x' ) do: [
+		:source |
+		| richText |
+		richText := self composerClass asRichText: source.
+		self assert: richText asString trimBoth equals: source.
+		self assert: ((richText attributesAt: 6) anySatisfy: [ :each | each class = TextAction ]) ].
+	self assert: (self composerClass asRichText: '[a](figures/é.png)') asString trimBoth equals: 'a'
+]
+
 { #category : 'tests - list' }
 MicRichTextComposerTest >> testListAreCorrectlyNumbered [
 

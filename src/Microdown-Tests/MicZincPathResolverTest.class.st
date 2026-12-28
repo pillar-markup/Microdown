@@ -77,3 +77,24 @@ MicZincPathResolverTest >> testVisitHttpLink [
 		withBase: 'http://nowhere/my/deep/directory/sourceFile.md'.
 	self assert:  linkNode reference uriString equals: 'http://nowhere/my/deep/directory/otherFile.md'.
 ]
+
+{ #category : 'tests' }
+MicZincPathResolverTest >> testVisitInvalidLink [
+	"An address that is not a valid URI is left as it is."
+
+	| doc |
+	doc := Microdown parse: '[follow me](http://localhost:port/x)'.
+
+	MicZincPathResolver resolve: doc withBase: 'http://nowhere/my/deep/directory/sourceFile.md'.
+	self assert: doc children first children first reference fullName equals: 'http://localhost:port/x'
+]
+
+{ #category : 'tests' }
+MicZincPathResolverTest >> testVisitLinkWithNonAsciiCharacters [
+
+	| doc |
+	doc := Microdown parse: '[follow me](été.md)'.
+
+	MicZincPathResolver resolve: doc withBase: 'http://nowhere/my/deep/directory/sourceFile.md'.
+	self assert: doc children first children first reference path equals: '/my/deep/directory/été.md'
+]
