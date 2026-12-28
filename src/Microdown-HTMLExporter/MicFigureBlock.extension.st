@@ -7,7 +7,7 @@ MicFigureBlock >> isLoneFigure [
 ]
 
 { #category : '*Microdown-HTMLExporter' }
-MicFigureBlock >> isTextBesideFigure [
+MicFigureBlock >> textBesideFigure [
 
-	^ false
+	^ ''
 ]

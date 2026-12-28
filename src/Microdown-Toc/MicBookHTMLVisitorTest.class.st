@@ -105,6 +105,15 @@ MicBookHTMLVisitorTest >> testMicHTMLVisitorShowsNoNumber [
 ]
 
 { #category : 'tests - figures' }
+MicBookHTMLVisitorTest >> testNumberedFigureBesideACommentShowsItsNumber [
+
+	self
+		assert: (self htmlOf: (self document: '![A caption.](a.png) <!-- to do -->' numbering: #( 1 1 ))) trim
+		equals:
+		'<figure><img src="a.png" alt="A caption."><figcaption><span class="number">Figure 1.1</span> A caption.</figcaption></figure> <!-- to do -->'
+]
+
+{ #category : 'tests - figures' }
 MicBookHTMLVisitorTest >> testNumberedFigureCaptionStartsWithItsNumber [
 
 	self assert: ((self htmlOf:

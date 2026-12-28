@@ -1,7 +1,7 @@
 Extension { #name : 'MicInlineSpaceBlock' }
 
 { #category : '*Microdown-HTMLExporter' }
-MicInlineSpaceBlock >> isTextBesideFigure [
+MicInlineSpaceBlock >> textBesideFigure [
 
-	^ false
+	^ ''
 ]

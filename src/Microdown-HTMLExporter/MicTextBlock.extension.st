@@ -1,8 +1,7 @@
 Extension { #name : 'MicTextBlock' }
 
 { #category : '*Microdown-HTMLExporter' }
-MicTextBlock >> isTextBesideFigure [
-	"The line end between two figures is no text."
+MicTextBlock >> textBesideFigure [
 
-	^ bodyString isAllSeparators not
+	^ bodyString
 ]

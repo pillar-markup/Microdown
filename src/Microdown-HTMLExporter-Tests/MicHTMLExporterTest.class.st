@@ -243,6 +243,31 @@ MicHTMLExporterTest >> testFigure [
 				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest" style="width: 80%"><figcaption>Foo</figcaption></figure>')
 ]
 
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideACitationIsItsImageAlone [
+
+	self parse: '![Logo](a.png){!citation|ref=Duca99a!}' andCheckWeGet: (self newLineParagraphAround: '<img src="a.png" alt="Logo"><cite>Duca99a</cite>')
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideACommentKeepsItsCaption [
+	"A comment is cut in several elements when it holds bold text or an address."
+
+	#( '<!-- to do -->' '<!-- to <strong>do</strong> -->' ) with: #( '<!-- to do -->' '<!-- to **do** -->' ) do: [ :html :comment |
+		self
+			assert: (MicHTMLVisitor new visit: (Microdown parse: '![Logo](a.png) ' , comment); contents) trim
+			equals: '<figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure> ' , html ]
+]
+
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureBesideAnElementThatIsNotWrittenKeepsItsCaption [
+
+	#( '{!footnote|value=Drawn by me.!}' '{!note|a!}' '{!unknown|a=b!}' '$a+b$' ) do: [ :each |
+		self
+			assert: (MicHTMLVisitor new visit: (Microdown parse: '![Logo](a.png)' , each); contents) trim
+			equals: '<figure><img src="a.png" alt="Logo"><figcaption>Logo</figcaption></figure>' ]
+]
+
 { #category : 'tests - formats' }
 MicHTMLExporterTest >> testFigureBold [
 
