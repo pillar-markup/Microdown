@@ -390,6 +390,15 @@ MicHTMLExporterTest >> testFigureWithLabelWithoutSize [
 				 '<figure id="figureTest"><img src="/anUrl" alt="Foo" class="figureTest"><figcaption>Foo</figcaption></figure>')
 ]
 
+{ #category : 'tests - figures' }
+MicHTMLExporterTest >> testFigureWithQuotesInItsCaption [
+
+	self
+		parse: '![A "big" logo](a.png)'
+		andCheckWeGet: (self newLinesAround:
+				 '<figure><img src="a.png" alt="A &quot;big&quot; logo"><figcaption>A "big" logo</figcaption></figure>')
+]
+
 { #category : 'tests - anchor ids' }
 MicHTMLExporterTest >> testFigureWithoutAnchorWritesNoId [
 

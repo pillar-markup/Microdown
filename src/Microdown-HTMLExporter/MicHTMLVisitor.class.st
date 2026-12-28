@@ -879,11 +879,11 @@ MicHTMLVisitor >> writeImg: aFigure on: aTag [
 	"Write aFigure on aTag, an img tag, which has no contents and no end tag.
 	Mandatory attributes:
 		src - Specifies the path to the image
-		alt - Specifies an alternate text for the image, if the image for some reason cannot be displayed"
+		alt - Specifies an alternate text for the image, if the image for some reason cannot be displayed. A quote of the caption would end the attribute, so it is written as an entity."
 
 	aTag
 		parameterAt: 'src' put: aFigure reference path;
-		parameterAt: 'alt' put: aFigure altText;
+		parameterAt: 'alt' put: (aFigure altText copyReplaceAll: '"' with: '&quot;');
 		addArguments: aFigure;
 		close
 ]
