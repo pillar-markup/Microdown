@@ -51,7 +51,7 @@ MicHeaderCapitalizationChecker >> checkFirstWord: aCollection of: anElement [
 	| first |
 	first := aCollection first.
 	(keepAsIs includes: first) ifTrue: [ ^ self ].
-	first isCapitalized ifFalse: [
+	(self isCapitalized: first) ifFalse: [
 			results add: (MicFirstElementOfHeaderIsNotCapitalizedResult new
 					 micElement: anElement;
 					 detail: first;
@@ -93,6 +93,14 @@ MicHeaderCapitalizationChecker >> initialize [
 	     'on' 'one' 'once' 'onto' 'or' 'over' 'past' 'so' 'than' 'that' 'to'
 	     'upon' 'when' 'with' 'yet' ) do: [ :each | self addUncapitalized: each ].
 	keepAsIs := Set new.
+]
+
+{ #category : 'helper' }
+MicHeaderCapitalizationChecker >> isCapitalized: aString [
+	"Return true if the first character of aString is an uppercase letter, and false if aString is empty.
+	Pharo 13 has no String>>isCapitalized."
+
+	^ aString isNotEmpty and: [ aString first isUppercase ]
 ]
 
 { #category : 'accessing' }

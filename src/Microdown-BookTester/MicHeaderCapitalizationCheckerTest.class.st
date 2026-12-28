@@ -363,3 +363,13 @@ MicHeaderCapitalizationCheckerTest >> testWhenUppercaseUppercasedWithStopWordPas
 	## Sun and Moon? CorrectlyUppercased"
 	self assert: checker isOkay
 ]
+
+{ #category : 'tests - uppercase' }
+MicHeaderCapitalizationCheckerTest >> testWhenUppercaseWordWithoutLetterIsFlagged [
+	"Without its digits, '12' is an empty string."
+
+	checker verifyUppercase.
+	(Microdown parse: '# Chapter 12') accept: checker.
+
+	self assert: (checker results collect: [ :each | each detail ]) asArray equals: #( '12' )
+]
