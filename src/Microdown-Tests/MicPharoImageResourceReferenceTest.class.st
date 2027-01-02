@@ -7,6 +7,11 @@ Class {
 }
 
 { #category : 'test support' }
+MicPharoImageResourceReferenceTest class >> imageOfWidth: aString [
+	^ Form extent: aString asInteger @ 1
+]
+
+{ #category : 'test support' }
 MicPharoImageResourceReferenceTest class >> microdownProducingMethod [
 	^ Microdown parse: 'I am **bold**'
 ]
@@ -15,10 +20,10 @@ MicPharoImageResourceReferenceTest class >> microdownProducingMethod [
 MicPharoImageResourceReferenceTest >> testIcon [
 
 	| uri image |
-	uri := 'pharo:///Object/iconNamed:/info' asMicResourceReference.
+	uri := 'pharo:///MicPharoImageResourceReferenceTest/imageOfWidth:/16' asMicResourceReference.
 	image := uri loadImage.
 
-	self assert: image equals: (Object iconNamed: #info)
+	self assert: image extent equals: 16 @ 1
 ]
 
 { #category : 'tests' }
