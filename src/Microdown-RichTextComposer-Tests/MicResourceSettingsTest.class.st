@@ -9,8 +9,8 @@ Class {
 		'offlineSetting',
 		'isCachingRessourcesSetting'
 	],
-	#category : 'Microdown-Tests-Resolution',
-	#package : 'Microdown-Tests',
+	#category : 'Microdown-RichTextComposer-Tests-Resolution',
+	#package : 'Microdown-RichTextComposer-Tests',
 	#tag : 'Resolution'
 }
 

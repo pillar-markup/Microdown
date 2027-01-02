@@ -18,18 +18,33 @@ BaselineOfMicrodown >> baseline: spec [
 				xmlParserHtml: spec;
 				mustache: spec.
 
+			"Projects of Pharo. Named without a repository, they come from the Pharo version"
+			spec
+				baseline: 'MorphicDesktop';
+				baseline: 'MorphicWidgets';
+				baseline: 'Ring';
+				baseline: 'Shout' with: [ spec loads: #( 'Core' ) ];
+				baseline: 'Ston' with: [ spec loads: #( 'Core' ) ];
+				baseline: 'SUnit' with: [ spec loads: #( 'Core' ) ];
+				baseline: 'ZincHTTP' with: [ spec loads: #( 'Core' ) ].
+
+			spec baseline: 'SpecCore' with: [
+				spec
+					repository: 'github://pharo-spec/Spec:Pharo15/src';
+					loads: #( 'Core' ) ].
+
 			spec preLoadDoIt: #preload:package:.
 
 			spec postLoadDoIt: #postload:package:.
 
 			spec
-				package: 'Microdown';
-				package: 'Microdown-Tests' with: [ spec requires: #( 'Microdown' ) ];
-				package: 'Microdown-BrowserExtensions' with: [ spec requires: #( 'Microdown' ) ];
+				package: 'Microdown' with: [ spec requires: #( 'MorphicWidgets' 'Ston' 'ZincHTTP' ) ];
+				package: 'Microdown-Tests' with: [ spec requires: #( 'Microdown' 'SUnit' ) ];
+				package: 'Microdown-BrowserExtensions' with: [ spec requires: #( 'Microdown' 'Ring' 'SUnit' ) ];
 				package: 'Microdown-Pharo-Tools' with: [ spec requires: #( 'Microdown' ) ];
-				package: 'Microdown-RichTextComposer' with: [ spec requires: #( 'Microdown' ) ];
+				package: 'Microdown-RichTextComposer' with: [ spec requires: #( 'Microdown' 'MorphicWidgets' 'MorphicDesktop' 'Shout' 'SpecCore' ) ];
 				package: 'Microdown-RichTextComposer-Tests' with: [ spec requires: #( 'Microdown-RichTextComposer'
-						   'Microdown-Tests' ) ];
+						   'Microdown-BrowserExtensions' 'Microdown-Tests' ) ];
 				package: 'Microdown-MathFlaky-Tests' with: [ spec requires: #( 'Microdown-RichTextComposer-Tests' ) ];
 				package: 'Microdown-Transformer' with: [ spec requires: #( 'Microdown' ) ];
 				package: 'Microdown-Transformer-Tests' with: [ spec requires: #( 'Microdown-Transformer' ) ];
@@ -57,6 +72,7 @@ BaselineOfMicrodown >> baseline: spec [
 				group: 'Core' with: #( 'Microdown' 'Microdown-Tests' );
 				group: 'ForPharo' with: #( 'Microdown' 'Microdown-BrowserExtensions' );
 				group: 'RichText' with: #( 'Core' 'Microdown-RichTextComposer' );
+				group: 'Tests' with: #( 'RichText' 'ForPharo' 'Microdown-RichTextComposer-Tests' );
 				group: 'Editor' with: #( 'RichText' 'Microdown-PrettyPrinter' 'Microdown-PrettyPrinter-Tests' );
 				group: 'LaTeX' with: #( 'Core' 'Microdown-LaTeXExporter' 'Microdown-LaTeXExporter-Tests' );
 				group: 'Extensions'

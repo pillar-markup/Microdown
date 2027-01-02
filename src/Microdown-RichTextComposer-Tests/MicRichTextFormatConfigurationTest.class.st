@@ -11,7 +11,8 @@ Class {
 
 { #category : 'helpers' }
 MicRichTextFormatConfigurationTest >> fontString [
-	^ TextStyle defaultFont familyName,';72'
+	"The bitmap fonts do not scale to this size"
+	^ 'Source Sans Pro;72'
 ]
 
 { #category : 'tests' }
