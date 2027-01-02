@@ -33,8 +33,6 @@ BaselineOfMicrodown >> baseline: spec [
 					repository: 'github://pharo-spec/Spec:Pharo15/src';
 					loads: #( 'Core' ) ].
 
-			spec preLoadDoIt: #preload:package:.
-
 			spec postLoadDoIt: #postload:package:.
 
 			spec
@@ -103,41 +101,21 @@ BaselineOfMicrodown >> postload: loader package: packageSpec [
 		repository := (class repositoryNamed: 'microdown') ifNil: [ class repositoryNamed: 'Microdown' ].
 		[ repository ifNotNil: [ (repository packageNamed: 'BaselineOfMicrodown') reload ] ]
 			on: MCMergeOrLoadWarning
-			do: [ :ex | ex load ] ]
+			do: [ :ex | ex load ] ].
+
+	self unloadRemovedPackages
 ]
 
 { #category : 'baselines' }
-BaselineOfMicrodown >> preload: loader package: packageSpec [
-	"Ignore pre and post loads if already executed"
+BaselineOfMicrodown >> unloadRemovedPackages [
+	"The image can have packages of an older version that are not in this one anymore. Unload them after the load: the classes that moved to another package are already there, and they stay.
+	The packages of RichTextPresenter have the prefix Microdown, but they are in NewTools-DocumentBrowser."
 
-	" the prelosing GH script cannot work because 
-	it will remove the baseline and repository itself :)
-	#( 'Microdown' ) do: [ :name |
-		(IceRepository repositoryNamed: name)
-			ifNil: [ self inform: 'Project not found: ' , name ]
-			ifNotNil: [ :found |
-				found
-					unload;
-					forget ] ]"
-
-	| packagesToUnload |
-
-	self flag: 'This is necessary to not break the bootstrapping. Microdown makes a cleaning of classes and as Microdown is loaded in the image it can cause conflits.'.
-	self flag: 'We do not access the class SystemBuildInfo directly because it is only present in Pharo 13 but Microdown works on different Pharo versions. We can simplifly this when Pharo 13 will be the minimal supported version.'.
-	self class environment at: #SystemBuildInfo ifPresent: [ :info | info 
-			current isBuildFinished ifFalse: [ ^ self ]. ].
-
-	"If it is absent it's because we are in the Pharo bootstrap"
-	self class environment at: #IceRepository ifPresent: [ :iceRepositoryClass |
-		| packages |
-		"The same here, not direct access to PackageOrganizer because it is only for Pharo 13."
-		packages := self class environment allClasses collect: #package as: Set.
-		packagesToUnload := ((packages select: [ :each | each name beginsWith: 'Microdown' ]) collect: [ :each | each name ]) reject: [ :each |
-			               #( 'Microdown-RichTextPresenter' 'Microdown-RichTextPresenter-Tests' ) includes: each ].
-
-		"these two are not managed by the microdown repo but the documentation. We should rename them in the future to avoid confusion"
-
-		packagesToUnload do: [ :each | ((iceRepositoryClass repositoryNamed: 'Microdown') packageNamed: each) unload ] ]
+	| currentPackages |
+	currentPackages := self class allPackageNames , #( 'Microdown-RichTextPresenter' 'Microdown-RichTextPresenter-Tests' ).
+	PackageOrganizer default packages
+		select: [ :package | (package name beginsWith: 'Microdown') and: [ (currentPackages includes: package name) not ] ]
+		thenDo: [ :package | package removeFromSystem ]
 ]
 
 { #category : 'external projects' }
